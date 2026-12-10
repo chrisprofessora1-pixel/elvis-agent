@@ -11,7 +11,7 @@ Voices (ElevenLabs): teacher (American Teacher), francais (Prof de français), o
 Voices (Kokoro): teacher -> af_heart (en-us), francais -> ff_siwis (fr-fr), or raw Kokoro voice.
 Key: read from /Users/maria/.config/elevenlabs_key (chmod 600, never printed).
 """
-import argparse, json, os, subprocess, sys, tempfile, urllib.request, urllib.error
+import argparse, json, os, shutil, subprocess, sys, tempfile, urllib.request, urllib.error
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -28,6 +28,8 @@ KOKORO_MAP = {
 KOKORO_GEN = str(BASE_DIR / "kokoro_gen.py")
 KOKORO_VENV = BASE_DIR / ".venv-kokoro" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 KOKORO_PYTHON = str(KOKORO_VENV) if KOKORO_VENV.exists() else sys.executable
+FFMPEG = shutil.which("ffmpeg") or "ffmpeg"
+NTN = shutil.which("ntn") or "ntn"   # on Windows shutil.which resolves ntn.cmd via PATHEXT
 API = "https://api.elevenlabs.io/v1"
 
 
@@ -81,18 +83,23 @@ def run_kokoro(a, text):
     try:
         cmd = [KOKORO_PYTHON, KOKORO_GEN, "--voice", k_voice, "--lang", k_lang,
                "--file", tmp_txt, "--out", tmp_wav, "--speed", str(a.speed)]
-        r = subprocess.run(cmd, capture_output=True, text=True)
+        r = subprocess.run(cmd, capture_output=True, text=True,
+                           encoding="utf-8", errors="replace")
         if r.returncode != 0:
             sys.exit(f"Kokoro failed: {(r.stderr or r.stdout)[-800:]}")
         print(r.stderr.strip().splitlines()[-1] if r.stderr.strip() else r.stdout.strip())
         if a.out.lower().endswith(".mp3"):
-            c = subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", tmp_wav,
+            if not shutil.which("ffmpeg"):
+                sys.exit("ffmpeg not found. Install it and add it to PATH "
+                         "(macOS: brew install ffmpeg, Windows: winget install Gyan.FFmpeg).")
+            c = subprocess.run([FFMPEG, "-y", "-v", "error", "-i", tmp_wav,
                                 "-codec:a", "libmp3lame", "-b:a", "192k", a.out],
-                               capture_output=True, text=True)
+                               capture_output=True, text=True,
+                               encoding="utf-8", errors="replace")
             if c.returncode != 0:
                 sys.exit(f"ffmpeg mp3 convert failed: {c.stderr[-500:]}")
         else:
-            subprocess.run(["cp", tmp_wav, a.out], check=True)
+            shutil.copy(tmp_wav, a.out)
         size = os.path.getsize(a.out)
         print(f"Saved {a.out} ({size} bytes, ~{len(text)} chars) [kokoro voice={k_voice} lang={k_lang}]")
     finally:
@@ -132,9 +139,10 @@ def main():
     if a.attach:
         page = a.attach.replace("-", "")
         up = subprocess.run(
-            ["ntn", "files", "create", "--filename", os.path.basename(a.out),
+            [NTN, "files", "create", "--filename", os.path.basename(a.out),
              "--content-type", "audio/mpeg", "--json"],
-            stdin=open(a.out, "rb"), capture_output=True, text=True)
+            stdin=open(a.out, "rb"), capture_output=True, text=True,
+            encoding="utf-8", errors="replace")
         if up.returncode != 0:
             sys.exit(f"ntn files create failed: {up.stderr[-500:]}")
         uid = json.loads(up.stdout).get("id")
@@ -143,9 +151,9 @@ def main():
         block = {"children": [{"object": "block", "type": "audio",
                 "audio": {"type": "file_upload", "file_upload": {"id": uid}}}]}
         ch = subprocess.run(
-            ["ntn", "api", f"v1/blocks/{page}/children", "-X", "PATCH",
+            [NTN, "api", f"v1/blocks/{page}/children", "-X", "PATCH",
              "-d", json.dumps(block)],
-            capture_output=True, text=True)
+            capture_output=True, text=True, encoding="utf-8", errors="replace")
         if ch.returncode != 0:
             sys.exit(f"attach failed: {ch.stderr[-500:]}")
         print(f"Attached audio to Notion page {a.attach}")

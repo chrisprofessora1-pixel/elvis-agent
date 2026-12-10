@@ -63,6 +63,10 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 
 Para pular o Kokoro: `.\install.ps1 -NoKokoro`.
 
+O instalador confere o `ffmpeg` e o `ntn`, e no fim gera um wav de teste com o Kokoro. `ffmpeg` instala com `winget install Gyan.FFmpeg` e o `ntn` com `npm install -g @notionhq/cli`.
+
+No Windows, use sempre `--file` em vez de `--text`, para os acentos do francês e do italiano não quebrarem no console.
+
 Se ainda não tem o uv:
 
 ```powershell

@@ -28,6 +28,12 @@ foreach ($file in @("SKILL.md", "tts.py", "kokoro_gen.py", "studio.py")) {
 
 if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
     Write-Host "Atencao: ffmpeg nao encontrado. Instale para converter wav em mp3."
+    Write-Host "Windows: winget install Gyan.FFmpeg"
+}
+
+if (-not (Get-Command ntn -ErrorAction SilentlyContinue)) {
+    Write-Host "Atencao: ntn nao encontrado. Instale para anexar audio no Notion."
+    Write-Host "Windows: npm install -g @notionhq/cli"
 }
 
 if (-not $NoKokoro) {
@@ -69,6 +75,21 @@ Write-Host "Pronto."
 Write-Host "Agente: $agentFile"
 Write-Host "Skill:  $skillDir"
 Write-Host ""
+
+if (-not $NoKokoro) {
+    Write-Host "Testando o Kokoro com uma frase curta."
+    $tmpTxt = Join-Path $env:TEMP "elvis-test.txt"
+    $tmpWav = Join-Path $env:TEMP "elvis-test.wav"
+    "Hello, this is a short test of the free voice." | Out-File -FilePath $tmpTxt -Encoding utf8
+    & (Join-Path $skillDir ".venv-kokoro\Scripts\python.exe") (Join-Path $skillDir "kokoro_gen.py") `
+        --voice af_heart --lang en-us --file $tmpTxt --out $tmpWav
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host "Kokoro funcionando. Teste salvo em $tmpWav"
+    } else {
+        Write-Host "Atencao: o teste do Kokoro falhou. Veja a mensagem acima."
+    }
+}
+
 Write-Host "Para usar a ElevenLabs, salve a chave em $HOME\.config\elevenlabs_key"
 Write-Host "ou defina a variavel ELEVENLABS_API_KEY."
 Write-Host "Abra o OpenCode e digite: Elvis"

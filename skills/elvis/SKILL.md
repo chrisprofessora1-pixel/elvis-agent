@@ -48,6 +48,17 @@ python3 ~/.agents/skills/elvis/tts.py --engine kokoro \
 - Attach uses the `ntn` CLI (Notion). Skip `--attach` when it is not installed.
 - Test changes on a scratch Notion page first, then trash it. Never test on real lesson pages.
 
+## Windows
+
+The same skill folder runs on Windows. Differences:
+
+- Setup once with the repo installer: `powershell -ExecutionPolicy Bypass -File install.ps1`. It creates `.venv-kokoro` (`Scripts\python.exe`), installs `kokoro-onnx` + `soundfile`, and downloads the models.
+- Dependencies: Python 3.12 via uv, `ffmpeg` in PATH (`winget install Gyan.FFmpeg`), `ntn` (`npm install -g @notionhq/cli`).
+- Always pass the script with `--file`, not `--text`, so accents in French and Italian survive the console.
+- `tts.py` already resolves `ffmpeg` and `ntn.cmd` on Windows. Do not call `cp`, use Python only.
+- The key can stay in `%USERPROFILE%\.config\elevenlabs_key` or in `ELEVENLABS_API_KEY`. `chmod` does not apply.
+- ElevenLabs needs internet. Kokoro works offline after setup.
+
 ## Layout in Notion (teacher preference, 2026-10-21 — use always unless told otherwise)
 
 - Dialogue/listening pages are set to full width (page setting, done by hand).
