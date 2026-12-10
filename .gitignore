@@ -1,0 +1,9 @@
+models
+models/
+.venv-kokoro
+.venv-kokoro/
+__pycache__/
+*.pyc
+*.mp3
+*.wav
+.DS_Store
